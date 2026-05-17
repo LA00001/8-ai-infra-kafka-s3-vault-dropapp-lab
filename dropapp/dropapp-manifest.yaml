@@ -1,0 +1,56 @@
+# Dropapp-style deployment scaffold.
+# This is NOT a real Sber internal deployment descriptor.
+# It is a public portfolio template showing what would usually be described
+# for an internal application platform: image, env, secrets, probes and dependencies.
+
+application:
+  name: ai-infra-kafka-s3-vault-dropapp-lab
+  type: aspnetcore-api
+  image: registry.example.local/ai-infra-lab:latest
+  port: 8080
+
+runtime:
+  replicas: 1
+  cpu: "500m"
+  memory: "512Mi"
+
+probes:
+  liveness:
+    path: /healthz
+    port: 8080
+    initialDelaySeconds: 10
+    periodSeconds: 15
+  readiness:
+    path: /readyz
+    port: 8080
+    initialDelaySeconds: 15
+    periodSeconds: 20
+
+environment:
+  KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+  KAFKA_TOPIC: document-generated-events
+  S3_ENDPOINT: minio:9000
+  S3_BUCKET: generated-documents
+  S3_USE_SSL: "false"
+  VAULT_ADDR: http://vault:8200
+  VAULT_SECRET_PATH: secret/data/ai-workflow
+
+secrets:
+  - name: s3-credentials
+    keys:
+      - S3_ACCESS_KEY
+      - S3_SECRET_KEY
+  - name: vault-token
+    keys:
+      - VAULT_TOKEN
+
+dependencies:
+  kafka:
+    required: true
+    topic: document-generated-events
+  s3:
+    required: true
+    bucket: generated-documents
+  vault:
+    required: true
+    path: secret/data/ai-workflow
